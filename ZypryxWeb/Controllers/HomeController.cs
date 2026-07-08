@@ -91,6 +91,7 @@ namespace ZypryxWeb.Controllers
 
 			// Fetch readings (may be null)
 			List<Reading>? readings = await GetReadings(request) ?? new List<Reading>();
+			readings = readings.Where(r => r.ModelId == 1).ToList();
 
 			// Normalization helper
 			DateTime Normalize(DateTime dt) =>

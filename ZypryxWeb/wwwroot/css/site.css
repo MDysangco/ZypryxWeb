@@ -1233,6 +1233,9 @@ body {
   --orange: #ff8c00;
   --orange-dim: rgba(255,140,0,0.12);
   --orange-glow: rgba(255,140,0,0.30);
+  --neon: #00e5ff;
+  --neon-dim: rgba(0,229,255,0.12);
+  --neon-glow: rgba(0,229,255,0.30);
   --black: #080808;
   --panel: #0f0f0f;
   --border: rgba(255,140,0,0.15);
@@ -2230,12 +2233,12 @@ a {
   flex-shrink: 0;
 }
 .c-price {
-  font-size: 11px;
+  font-size: 12px;
   color: #fff;
   letter-spacing: .3px;
 }
 .c-chg {
-  font-size: 10px;
+  font-size: 12px;
 }
 .c-star {
   background: none;
@@ -2320,7 +2323,7 @@ a {
   gap: 3px;
   margin-left: auto;
 }
-.tf-btn,.ct-btn {
+.tf-btn,.ct-btn,.model-btn {
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 2px;
@@ -2332,7 +2335,7 @@ a {
   border: 1px solid rgba(255,255,255,.09);
   color: rgba(255,255,255,.32);
 }
-.tf-btn:hover,.ct-btn:hover {
+.tf-btn:hover,.ct-btn:hover,.model-btn:hover {
   color: #fff;
   border-color: rgba(255,255,255,.22);
 }
@@ -2340,6 +2343,16 @@ a {
   color: var(--orange);
   border-color: rgba(255,140,0,.38);
   background: var(--orange-dim);
+}
+.model-btn.m1.active {
+  color: var(--orange);
+  border-color: rgba(255,140,0,.38);
+  background: var(--orange-dim);
+}
+.model-btn.m2.active {
+  color: var(--neon);
+  border-color: rgba(0,229,255,.38);
+  background: var(--neon-dim);
 }
 .sep {
   width: 1px;
@@ -2425,6 +2438,11 @@ canvas {
   letter-spacing: 3px;
   font-weight: 700;
 }
+.tt-sig2 {
+  margin-top: 0;
+  padding-top: 2px;
+  border-top: none;
+}
 .sig-legend {
   position: relative;
   z-index: 10;
@@ -2443,14 +2461,21 @@ canvas {
 }
 .sleg-row {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 11px;
 }
 .sleg {
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 1px;
+  font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+}
+.sleg-sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(255,255,255,.1);
 }
 .right-panel {
   width: 282px;
@@ -2534,9 +2559,10 @@ canvas {
 }
 .rp-title {
   font-size: 10px;
+  font-weight: bold;
   letter-spacing: 3px;
   text-transform: uppercase;
-  color: rgba(255,140,0,.48);
+  color: rgba(255,140,0);
   margin-bottom: 9px;
 }
 .rp-coin-hd {
@@ -2581,7 +2607,7 @@ canvas {
 }
 .kv-k {
   font-size: 12px;
-  color: rgba(255,255,255,.28);
+  color: rgba(255,255,255,.8);
   letter-spacing: .3px;
 }
 .kv-v {
@@ -2590,12 +2616,14 @@ canvas {
   letter-spacing: .3px;
 }
 .sig-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   padding: 10px 11px;
   border: 1px solid;
   margin-bottom: 9px;
+}
+.sig-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .sig-buy {
   border-color: rgba(0,201,141,.22);
@@ -2615,6 +2643,10 @@ canvas {
   font-weight: 900;
   letter-spacing: 1px;
 }
+.sig-none {
+  border-color: rgba(255,255,255,.12);
+  background: rgba(255,255,255,.02);
+}
 .sig-buy .sig-label {
   color: #00c98d;
 }
@@ -2623,6 +2655,36 @@ canvas {
 }
 .sig-hold .sig-label {
   color: var(--orange);
+}
+.sig-none .sig-label {
+  color: rgba(255,255,255,.35);
+}
+.sig-box.m2.sig-buy {
+  border-color: rgba(0,229,255,.25);
+  background: rgba(0,229,255,.04);
+}
+.sig-box.m2.sig-buy .sig-label {
+  color: #00e5ff;
+}
+.sig-box.m2.sig-sell {
+  border-color: rgba(123,91,255,.28);
+  background: rgba(123,91,255,.05);
+}
+.sig-box.m2.sig-sell .sig-label {
+  color: #7b5bff;
+}
+.sig-box.m2.sig-hold {
+  border-color: rgba(61,158,255,.28);
+  background: rgba(61,158,255,.05);
+}
+.sig-box.m2.sig-hold .sig-label {
+  color: #3d9eff;
+}
+.sig-off {
+  font-size: 12px;
+  color: rgba(255,255,255);
+  letter-spacing: .5px;
+  padding: 4px 0;
 }
 .sig-meta {
   text-align: right;
@@ -2637,6 +2699,47 @@ canvas {
   color: #fff;
   letter-spacing: 1px;
   font-weight: 700;
+}
+.sig-probs {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sp-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sp-row.dim {
+  opacity: .45;
+}
+.sp-k {
+  width: 34px;
+  flex-shrink: 0;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: rgba(255,255,255);
+}
+.sp-bar {
+  flex: 1;
+  height: 3px;
+  background: rgba(255,255,255,.07);
+  overflow: hidden;
+}
+.sp-bar span {
+  display: block;
+  height: 100%;
+}
+.sp-v {
+  width: 48px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 10px;
+  color: #fff;
+  letter-spacing: .5px;
 }
 .trade-section {
   position: relative;

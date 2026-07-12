@@ -1,7 +1,11 @@
+using ZypryxWeb.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<CoinDataService>();
 
 var app = builder.Build();
 

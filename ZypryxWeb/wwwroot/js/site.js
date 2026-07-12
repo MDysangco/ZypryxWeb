@@ -209,6 +209,8 @@ class ZypChart {
         this.ve = -1;   // viewEnd (exclusive idx in disp[]). -1 = snap to latest
         this.hi = -1;   // Hover index in disp[]. -1 = none
         this.ct = 'candle'; // 'candle' | 'line'
+        this.m1 = true;  // Show ZYP-1 (ModelId 1) signals
+        this.m2 = true;  // Show ZYP-2 (ModelId 2) signals
 
 
         // ── Drag state ─────────────────────────────────────────────────
@@ -240,9 +242,29 @@ class ZypChart {
         this._aggregate();
         this.ve = -1;
         this._setDefaultZoom();
-        document.getElementById('cfInfo').textContent =
-            `${tf.toUpperCase()} · ${this.disp.length.toLocaleString()} candles · ZYP-1 Oracle · scroll to zoom · drag to pan`;
+        this.updateCfInfo();
         this._mark();
+    }
+
+    toggleModel(n, btn) {
+        const key = n === 2 ? 'm2' : 'm1';
+        this[key] = !this[key];
+        btn?.classList.toggle('active', this[key]);
+        this.updateCfInfo();
+        this._mark();
+    }
+
+    oracleLabel() {
+        return this.m1 && this.m2 ? 'ZYP-1 + ZYP-2'
+            : this.m1 ? 'ZYP-1 Oracle'
+                : this.m2 ? 'ZYP-2 Oracle'
+                    : 'oracles hidden';
+    }
+
+    updateCfInfo() {
+        const el = document.getElementById('cfInfo');
+        if (el) el.textContent =
+            `${this.tf.toUpperCase()} · ${this.disp.length.toLocaleString()} candles · ${this.oracleLabel()} · scroll to zoom · drag to pan`;
     }
 
     setType(type, btn) {
@@ -269,10 +291,10 @@ class ZypChart {
             const g = this.raw.slice(i, Math.min(this.raw.length, i + sz));
             if (!g.length) continue;
 
-            // Propagate the most important signal from the group
-            const sig = g.find(c => c.signal === 'BUY')?.signal
-                || g.find(c => c.signal === 'SELL')?.signal
-                || g.find(c => c.signal === 'HOLD')?.signal
+            // Propagate the most important signal from the group, per model
+            const pick = key => g.find(c => c[key] === 'BUY')?.[key]
+                || g.find(c => c[key] === 'SELL')?.[key]
+                || g.find(c => c[key] === 'HOLD')?.[key]
                 || null;
 
             this.disp.push({
@@ -282,7 +304,8 @@ class ZypChart {
                 l: Math.min(...g.map(c => c.l)),
                 c: g[g.length - 1].c,
                 v: g.reduce((s, c) => s + c.v, 0),
-                signal: sig
+                signal: pick('signal'),
+                signal2: pick('signal2')
             });
         }
     }
@@ -488,12 +511,18 @@ class ZypChart {
     _updateTip(cx, cy, r) {
         const c = this.disp[this.hi];
         if (!c || !this.tip) return;
-        const sc = c.signal === 'BUY' ? '#00c98d' : c.signal === 'SELL' ? '#ff4d4d' : '#ff8c00';
         const d = new Date(c.t);
         const mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()];
         const dts = `${mo} ${d.getUTCDate()} ${d.getUTCHours().toString().padStart(2, '0')}:00 UTC`;
         const tx = Math.min(cx - r.left + 14, r.width - 165);
         const ty = Math.min(cy - r.top + 14, r.height - 160);
+
+        const s1 = this.m1 && c.signal;
+        const s2 = this.m2 && c.signal2;
+        const sigHtml =
+            (s1 ? `<div class="tt-sig" style="color:${this._mCol(1, c.signal)}">ZYP-1 · ${c.signal}</div>` : '') +
+            (s2 ? `<div class="tt-sig${s1 ? ' tt-sig2' : ''}" style="color:${this._mCol(2, c.signal2)}">ZYP-2 · ${c.signal2}</div>` : '');
+
         this.tip.style.cssText = `display:block;left:${tx}px;top:${ty}px;`;
         this.tip.innerHTML = `
             <div class="tt-dt">${dts}</div>
@@ -502,7 +531,7 @@ class ZypChart {
             <div class="tt-r"><span class="tt-k">Low</span><span class="tt-v" style="color:#ff4d4d">${this._fv(c.l)}</span></div>
             <div class="tt-r"><span class="tt-k">Close</span><span class="tt-v">${this._fv(c.c)}</span></div>
             <div class="tt-r"><span class="tt-k">Volume</span><span class="tt-v">${c.v.toFixed(2)}B</span></div>
-            ${c.signal ? `<div class="tt-sig" style="color:${sc}">${c.signal}</div>` : ''}
+            ${sigHtml}
           `;
     }
 
@@ -518,10 +547,12 @@ class ZypChart {
         s('oV', c.v.toFixed(2) + 'B');
         const se = document.getElementById('oS');
         if (se) {
-            const col = c.signal === 'BUY' ? '#00c98d' : c.signal === 'SELL' ? '#ff4d4d' : '#ff8c00';
-            se.innerHTML = c.signal
-                ? `<span style="color:${col};font-weight:700;letter-spacing:2px;font-size:9px;">${c.signal}</span>`
-                : '';
+            const parts = [];
+            if (this.m1 && c.signal)
+                parts.push(`<span style="color:${this._mCol(1, c.signal)};font-weight:700;letter-spacing:2px;font-size:9px;">Z1·${c.signal}</span>`);
+            if (this.m2 && c.signal2)
+                parts.push(`<span style="color:${this._mCol(2, c.signal2)};font-weight:700;letter-spacing:2px;font-size:9px;">Z2·${c.signal2}</span>`);
+            se.innerHTML = parts.join(' ');
         }
     }
 
@@ -646,45 +677,13 @@ class ZypChart {
         }
 
         // ── SIGNAL MARKERS ───────────────────────────────────────────
-        // Only render when zoomed in enough to see them clearly
+        // Only render when zoomed in enough to see them clearly.
+        // ZYP-1 = filled green/red/orange, ZYP-2 = hollow neon blue.
         if (this.cw >= 4) {
             vis.forEach((c, i) => {
-                if (!c.signal) return;
                 const x = toX(i);
-                ctx.textAlign = 'center';
-
-                if (c.signal === 'BUY') {
-                    const y = toY(c.l) + 16;
-                    ctx.fillStyle = '#00c98d';
-                    ctx.beginPath();
-                    ctx.moveTo(x, y - 10); ctx.lineTo(x - 5, y + 1); ctx.lineTo(x + 5, y + 1);
-                    ctx.closePath(); ctx.fill();
-                    if (this.cw >= 8) {
-                        ctx.font = 'bold 7px Share Tech Mono,monospace';
-                        ctx.fillText('B', x, y + 11);
-                    }
-                } else if (c.signal === 'SELL') {
-                    const y = toY(c.h) - 16;
-                    ctx.fillStyle = '#ff4d4d';
-                    ctx.beginPath();
-                    ctx.moveTo(x, y + 10); ctx.lineTo(x - 5, y - 1); ctx.lineTo(x + 5, y - 1);
-                    ctx.closePath(); ctx.fill();
-                    if (this.cw >= 8) {
-                        ctx.font = 'bold 7px Share Tech Mono,monospace';
-                        ctx.fillText('S', x, y - 8);
-                    }
-                } else { // HOLD
-                    const y = toY((c.h + c.l) / 2);
-                    ctx.fillStyle = '#ff8c00';
-                    ctx.beginPath();
-                    ctx.arc(x, y, Math.max(0.5, Math.min(4, this.cw * 0.35)), 0, Math.PI * 2);
-                    ctx.fill();
-                    if (this.cw >= 8) {
-                        ctx.font = 'bold 7px Share Tech Mono,monospace';
-                        ctx.fillStyle = 'rgba(255,140,0,0.85)';
-                        ctx.fillText('H', x, y - 6);
-                    }
-                }
+                if (this.m1 && c.signal) this._sigMarker(ctx, x, c, c.signal, 1, toY);
+                if (this.m2 && c.signal2) this._sigMarker(ctx, x, c, c.signal2, 2, toY);
             });
         }
 
@@ -744,6 +743,69 @@ class ZypChart {
         ctx.fillRect(sbX, sbY, sbW, sbH);
         ctx.fillStyle = 'rgba(255,140,0,0.35)';
         ctx.fillRect(tmbX, sbY, tmbW, sbH);
+    }
+
+    _mCol(model, sig) {
+        if (model === 1)
+            return sig === 'BUY' ? '#00c98d' : sig === 'SELL' ? '#ff4d4d' : '#ff8c00';
+        return sig === 'BUY' ? '#00e5ff' : sig === 'SELL' ? '#7b5bff' : '#3d9eff';
+    }
+
+    _sigMarker(ctx, x, c, sig, model, toY) {
+        const col = this._mCol(model, sig);
+        const hw = Math.max(4, Math.min(7, this.cw * 0.42)); // triangle half-width
+        const hh = hw * 2.1;                                 // triangle height
+        const lbl = this.cw >= 8;
+        const font = 'bold 11px Share Tech Mono,monospace';
+
+        // One stacking slot per band, sized for the tallest marker + label,
+        // so a ZYP-2 marker clears whatever ZYP-1 drew there (SELL or HOLD).
+        const slot = hh + 16;
+        const m1Above = this.m1 && (c.signal === 'SELL' || c.signal === 'HOLD');
+        const m1Below = this.m1 && c.signal === 'BUY';
+
+        ctx.save();
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 7;
+        ctx.fillStyle = col;
+        ctx.textAlign = 'center';
+
+        if (sig === 'BUY') {
+            const stack = model === 2 && m1Below ? slot : 0;
+            const y = toY(c.l) + 7 + stack; // triangle tip, below the low
+            ctx.beginPath();
+            ctx.moveTo(x, y); ctx.lineTo(x - hw, y + hh); ctx.lineTo(x + hw, y + hh);
+            ctx.closePath(); ctx.fill();
+            if (lbl) {
+                ctx.shadowBlur = 0;
+                ctx.font = font;
+                ctx.fillText('B', x, y + hh + 13);
+            }
+        } else if (sig === 'SELL') {
+            const stack = model === 2 && m1Above ? slot : 0;
+            const y = toY(c.h) - 7 - stack; // triangle tip, above the high
+            ctx.beginPath();
+            ctx.moveTo(x, y); ctx.lineTo(x - hw, y - hh); ctx.lineTo(x + hw, y - hh);
+            ctx.closePath(); ctx.fill();
+            if (lbl) {
+                ctx.shadowBlur = 0;
+                ctx.font = font;
+                ctx.fillText('S', x, y - hh - 4);
+            }
+        } else { // HOLD — above the high; mid-candle put the dot on the body
+            const r = Math.max(2.5, Math.min(5, this.cw * 0.4));
+            const stack = model === 2 && m1Above ? slot : 0;
+            const y = toY(c.h) - 7 - r - stack; // dot centre, above the high
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+            if (lbl) {
+                ctx.shadowBlur = 0;
+                ctx.font = font;
+                ctx.fillText('H', x, y - r - 4);
+            }
+        }
+        ctx.restore();
     }
 
     /* ─────────────────────────────────────────────────────────────────

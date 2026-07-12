@@ -57,8 +57,11 @@
                 <span class="ov-item" id="oS"></span>
             </div>
 
-            <!-- TF / Type / Live -->
+            <!-- Models / TF / Type / Live -->
             <div class="chart-ctrl">
+                <button class="model-btn m1 active" id="m1Btn" onclick="toggleModel(1,this)">ZYP-1</button>
+                <button class="model-btn m2 active" id="m2Btn" onclick="toggleModel(2,this)">ZYP-2</button>
+                <div class="sep"></div>
                 <button class="tf-btn" onclick="ZC.setTf('1h',this)">1H</button>
                 <button class="tf-btn active" onclick="ZC.setTf('4h',this)">4H</button>
                 <button class="tf-btn" onclick="ZC.setTf('1d',this)">1D</button>
@@ -85,19 +88,33 @@
 
         <!-- SIGNAL LEGEND -->
         <div class="sig-legend">
-            <span class="cf-info" id="cfInfo">4H · ZYP-1 Oracle · scroll to zoom · drag to pan</span>
+            <span class="cf-info" id="cfInfo">4H · ZYP-1 + ZYP-2 · scroll to zoom · drag to pan</span>
             <div class="sleg-row">
                 <span class="sleg">
-                    <svg width="8" height="8"><polygon points="4,0 8,8 0,8" fill="#00c98d" /></svg>
-                    <span style="color:#00c98d">BUY</span>
+                    <svg width="11" height="10" viewBox="0 0 11 10"><polygon points="5.5,0 11,10 0,10" fill="#00c98d" /></svg>
+                    <span style="color:#00c98d">Z1 BUY</span>
                 </span>
                 <span class="sleg">
-                    <svg width="8" height="8"><polygon points="4,8 8,0 0,0" fill="#ff4d4d" /></svg>
-                    <span style="color:#ff4d4d">SELL</span>
+                    <svg width="11" height="10" viewBox="0 0 11 10"><polygon points="5.5,0 11,10 0,10" fill="#00e5ff" /></svg>
+                    <span style="color:#00e5ff">Z2 BUY</span>
+                </span>
+                <span class="sleg-sep"></span>
+                <span class="sleg">
+                    <svg width="11" height="10" viewBox="0 0 11 10"><polygon points="0,0 11,0 5.5,10" fill="#ff4d4d" /></svg>
+                    <span style="color:#ff4d4d">Z1 SELL</span>
                 </span>
                 <span class="sleg">
-                    <svg width="8" height="8"><circle cx="4" cy="4" r="3.5" fill="#ff8c00" /></svg>
-                    <span style="color:#ff8c00">HOLD</span>
+                    <svg width="11" height="10" viewBox="0 0 11 10"><polygon points="0,0 11,0 5.5,10" fill="#7b5bff" /></svg>
+                    <span style="color:#7b5bff">Z2 SELL</span>
+                </span>
+                <span class="sleg-sep"></span>
+                <span class="sleg">
+                    <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" fill="#ff8c00" /></svg>
+                    <span style="color:#ff8c00">Z1 HOLD</span>
+                </span>
+                <span class="sleg">
+                    <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" fill="#3d9eff" /></svg>
+                    <span style="color:#3d9eff">Z2 HOLD</span>
                 </span>
             </div>
         </div>
@@ -125,9 +142,9 @@
             <div id="rpStats"></div>
         </div>
 
-        <!-- ZYP-1 SIGNAL -->
+        <!-- ORACLE SIGNALS -->
         <div class="rp-sec">
-            <div class="rp-title">ZYP-1 Signal</div>
+            <div class="rp-title">Oracle Signals</div>
             <div id="rpSignal"></div>
         </div>
 
@@ -202,14 +219,15 @@
             });
 
             const data = await response.json();
-            S.candles = convertKlinesToCandles(data);
+            S.candles = convertKlinesToCandles(data.klines);
+            S.latest = { '': data.latest1, '2': data.latest2 };
             ZC.load(S.candles);
+            ZC.updateCfInfo();
 
-            document.getElementById('cfInfo').textContent =
-                `${S.tf.toUpperCase()} · ${ZC.disp.length.toLocaleString()} candles · ZYP-1 Oracle · scroll to zoom · drag to pan`;
-
-            const latestSignal = S.candles.slice().reverse().find(c => c.signal)?.signal;
-            S.coin.signal = latestSignal || '—';
+            S.coin.signal = data.latest1?.signal
+                || S.candles.slice().reverse().find(c => c.signal)?.signal || '—';
+            S.coin.signal2 = data.latest2?.signal
+                || S.candles.slice().reverse().find(c => c.signal2)?.signal2 || '—';
 
             updateHeader(S.coin);
             updateRightPanel();
@@ -229,12 +247,21 @@
             l: k.low,
             c: k.close,
             v: k.volume,
-            signal: k.signal,
             t: k.time,
+            signal: k.signal,
             pb: k.probBuy,
             ps: k.probSell,
-            ph: k.probHold
+            ph: k.probHold,
+            signal2: k.signal2,
+            pb2: k.probBuy2,
+            ps2: k.probSell2,
+            ph2: k.probHold2
         }));
+    }
+
+    function toggleModel(n, btn) {
+        ZC.toggleModel(n, btn);
+        updateRightPanel();
     }
 
     /* ════════════════════════════════
@@ -250,6 +277,7 @@
       favs: new Set(['BTC','ETH']),
       showTrade: true,
       candles: [],
+      latest: {},   // newest reading per model ('' = ZYP-1, '2' = ZYP-2), from GetCoinData
       hoverIdx: -1,
       tradeTab: 'buy',
       search: '',
@@ -337,17 +365,30 @@
           return;
       }
 
-      const latestCandle = S.candles.reduce((a, b) => a.t > b.t ? a : b);
-
-      let confidence = '-';
-      switch (latestCandle.signal) {
-        case 'HOLD': confidence = latestCandle.ph * 100; break;
-        case 'BUY':  confidence = latestCandle.pb * 100; break;
-        case 'SELL': confidence = latestCandle.ps * 100; break;
-        default: break;
-      }
-
-      const confText = confidence === null ? '-' : confidence.toFixed(2) + '%';
+      // Newest reading per model (independent of the kline merge, so it can't
+      // be dropped by a stale kline cache); falls back to the candle scan.
+      // Returns the full class distribution so the panel can show how
+      // contested the call was, not just the winning probability.
+      const oracleState = suffix => {
+          const latest = S.latest?.[suffix];
+          if (latest?.signal) {
+              const prob = latest.signal === 'BUY' ? latest.probBuy
+                  : latest.signal === 'SELL' ? latest.probSell
+                      : latest.probHold;
+              return { sig: latest.signal, conf: (prob * 100).toFixed(2) + '%',
+                       pb: latest.probBuy, ph: latest.probHold, ps: latest.probSell };
+          }
+          const sigKey = 'signal' + suffix;
+          const last = S.candles.slice().reverse().find(c => c[sigKey]);
+          if (!last) return { sig: null, conf: '—' };
+          const prob = last[sigKey] === 'BUY' ? last['pb' + suffix]
+              : last[sigKey] === 'SELL' ? last['ps' + suffix]
+                  : last['ph' + suffix];
+          return { sig: last[sigKey], conf: (prob * 100).toFixed(2) + '%',
+                   pb: last['pb' + suffix], ph: last['ph' + suffix], ps: last['ps' + suffix] };
+      };
+      const z1 = oracleState('');
+      const z2 = oracleState('2');
 
       document.getElementById('rpIco').style.cssText=`background:${c.color}20;color:${c.color};`;
       document.getElementById('rpIco').textContent=c.sym.substring(0,3);
@@ -365,19 +406,43 @@
         <div class="kv"><span class="kv-k">Rank</span><span class="kv-v og">N/A</span></div>
       `;
 
-      const sc=c.signal==='BUY'?'sig-buy':c.signal==='SELL'?'sig-sell':'sig-hold';
-      document.getElementById('rpSignal').innerHTML=`
-        <div class="sig-box ${sc}">
-          <div>
-            <div style="font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.25);margin-bottom:2px;">ZYP-1 ORACLE</div>
-            <div class="sig-label">${c.signal}</div>
+      const sigBox = (tag, tagColor, st, modelCls, model) => {
+        const cls = st.sig==='BUY'?'sig-buy':st.sig==='SELL'?'sig-sell':st.sig==='HOLD'?'sig-hold':'sig-none';
+        // per-model class colors: ZYP-1 green/orange/red, ZYP-2 cyan/azure/violet
+        const cols = model === 1
+            ? { BUY:'#00c98d', HOLD:'#ff8c00', SELL:'#ff4d4d' }
+            : { BUY:'#00e5ff', HOLD:'#3d9eff', SELL:'#7b5bff' };
+        const probRow = (k, v) => `
+          <div class="sp-row${st.sig === k ? '' : ' dim'}">
+            <span class="sp-k">${k}</span>
+            <span class="sp-bar"><span style="width:${(v*100).toFixed(1)}%;background:${cols[k]};"></span></span>
+            <span class="sp-v">${(v*100).toFixed(2)}%</span>
+          </div>`;
+        const probs = typeof st.pb === 'number' ? `
+          <div class="sig-probs">
+            ${probRow('BUY', st.pb)}${probRow('HOLD', st.ph)}${probRow('SELL', st.ps)}
+          </div>` : '';
+        return `
+        <div class="sig-box ${modelCls} ${cls}">
+          <div class="sig-head">
+            <div>
+              <div style="font-size:10px;letter-spacing:2px;color:${tagColor};margin-bottom:2px;">${tag}</div>
+              <div class="sig-label">${st.sig || '—'}</div>
+            </div>
+            <div class="sig-meta">
+              <div class="sig-cf-lbl">Confidence</div>
+              <div class="sig-cf-val">${st.conf}</div>
+            </div>
           </div>
-          <div class="sig-meta">
-            <div class="sig-cf-lbl">Confidence</div>
-            <div class="sig-cf-val">${confText}%</div>
-          </div>
-        </div>
-      `;
+          ${probs}
+        </div>`;
+      };
+
+      let sigHtml = '';
+      if (ZC.m1) sigHtml += sigBox('ZYP-1 ORACLE', 'rgba(255,140,0,.55)', z1, 'm1', 1);
+      if (ZC.m2) sigHtml += sigBox('ZYP-2 ORACLE', 'rgba(0,229,255,.55)', z2, 'm2', 2);
+      if (!sigHtml) sigHtml = '<div class="sig-off">Both oracles hidden — toggle ZYP-1 / ZYP-2 above the chart.</div>';
+      document.getElementById('rpSignal').innerHTML = sigHtml;
 
       document.getElementById('tradeSubmit').textContent=(S.tradeTab==='buy'?'Buy ':'Sell ')+c.sym;
       document.getElementById('tradeSubmit').className='trade-submit '+S.tradeTab;
@@ -418,7 +483,7 @@
     ════════════════════════════════ */
     function tickClock(){
       const n=new Date(),p=x=>String(x).padStart(2,'0');
-      const el=document.getElementById('navClock');
+      const el=document.getElementById('utcClock');
       if(el) el.textContent=p(n.getUTCHours())+':'+p(n.getUTCMinutes())+':'+p(n.getUTCSeconds())+' UTC';
     }
 

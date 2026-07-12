@@ -8,6 +8,9 @@ body {
     --orange: #ff8c00;
     --orange-dim: rgba(255,140,0,0.12);
     --orange-glow: rgba(255,140,0,0.30);
+    --neon: #00e5ff;
+    --neon-dim: rgba(0,229,255,0.12);
+    --neon-glow: rgba(0,229,255,0.30);
     --black: #080808;
     --panel: #0f0f0f;
     --border: rgba(255,140,0,0.15);
@@ -1102,9 +1105,11 @@ a {
 
 /* Controls */
 .chart-ctrl{display:flex;align-items:center;gap:3px;margin-left:auto;}
-.tf-btn,.ct-btn{font-family:var(--font-mono);font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:4px 9px;background:transparent;cursor:pointer;transition:all .12s;border:1px solid rgba(255,255,255,.09);color:rgba(255,255,255,.32);}
-.tf-btn:hover,.ct-btn:hover{color:#fff;border-color:rgba(255,255,255,.22);}
+.tf-btn,.ct-btn,.model-btn{font-family:var(--font-mono);font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:4px 9px;background:transparent;cursor:pointer;transition:all .12s;border:1px solid rgba(255,255,255,.09);color:rgba(255,255,255,.32);}
+.tf-btn:hover,.ct-btn:hover,.model-btn:hover{color:#fff;border-color:rgba(255,255,255,.22);}
 .tf-btn.active,.ct-btn.active{color:var(--orange);border-color:rgba(255,140,0,.38);background:var(--orange-dim);}
+.model-btn.m1.active{color:var(--orange);border-color:rgba(255,140,0,.38);background:var(--orange-dim);}
+.model-btn.m2.active{color:var(--neon);border-color:rgba(0,229,255,.38);background:var(--neon-dim);}
 .sep{width:1px;height:18px;background:rgba(255,255,255,.07);margin:0 3px;}
 .live-btn{font-family:var(--font-mono);font-size:8px;letter-spacing:2px;text-transform:uppercase;padding:4px 11px;background:rgba(0,201,141,.08);border:1px solid rgba(0,201,141,.22);color:#00c98d;cursor:pointer;transition:all .15s;display:none;}
 .live-btn:hover{background:rgba(0,201,141,.14);}
@@ -1122,12 +1127,14 @@ canvas{display:block;width:100%;height:100%;}
 .tt-k{font-size:9px;color:rgba(255,255,255,.28);letter-spacing:.3px;}
 .tt-v{font-size:9px;color:#fff;letter-spacing:.3px;}
 .tt-sig{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.06);text-align:center;font-size:9px;letter-spacing:3px;font-weight:700;}
+.tt-sig2{margin-top:0;padding-top:2px;border-top:none;}
 
 /* Signal legend */
 .sig-legend{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:3px 14px;border-top:1px solid rgba(255,255,255,.03);flex-shrink:0;}
 .cf-info{font-size:7px;color:rgba(255,255,255,.16);letter-spacing:1px;text-transform:uppercase;}
-.sleg-row{display:flex;gap:12px;}
-.sleg{font-size:7px;letter-spacing:1px;display:flex;align-items:center;gap:4px;}
+.sleg-row{display:flex;align-items:center;gap:11px;}
+.sleg{font-size:9px;letter-spacing:1px;font-weight:700;display:flex;align-items:center;gap:5px;}
+.sleg-sep{width:1px;height:12px;background:rgba(255,255,255,.1);}
 
 /* RIGHT PANEL */
 .right-panel{width:282px;flex-shrink:0;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;position:relative;scrollbar-width:thin;scrollbar-color:rgba(255,140,0,.12) transparent;}
@@ -1157,17 +1164,37 @@ canvas{display:block;width:100%;height:100%;}
 .kv-v{font-size:12px;color:#fff;letter-spacing:.3px;}
 
 /* SIGNAL BOX */
-.sig-box{display:flex;align-items:center;justify-content:space-between;padding:10px 11px;border:1px solid;margin-bottom:9px;}
+.sig-box{padding:10px 11px;border:1px solid;margin-bottom:9px;}
+.sig-head{display:flex;align-items:center;justify-content:space-between;}
 .sig-buy{border-color:rgba(0,201,141,.22);background:rgba(0,201,141,.04);}
 .sig-sell{border-color:rgba(255,77,77,.22);background:rgba(255,77,77,.04);}
 .sig-hold{border-color:rgba(255,140,0,.22);background:rgba(255,140,0,.04);}
 .sig-label{font-family:var(--font-display);font-size:16px;font-weight:900;letter-spacing:1px;}
+.sig-none{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.02);}
 .sig-buy .sig-label{color:#00c98d;}
 .sig-sell .sig-label{color:#ff4d4d;}
 .sig-hold .sig-label{color:var(--orange);}
+.sig-none .sig-label{color:rgba(255,255,255,.35);}
+/* ZYP-2 box mirrors the ZYP-1 scheme in blues: cyan BUY / violet SELL / azure HOLD */
+.sig-box.m2.sig-buy{border-color:rgba(0,229,255,.25);background:rgba(0,229,255,.04);}
+.sig-box.m2.sig-buy .sig-label{color:#00e5ff;}
+.sig-box.m2.sig-sell{border-color:rgba(123,91,255,.28);background:rgba(123,91,255,.05);}
+.sig-box.m2.sig-sell .sig-label{color:#7b5bff;}
+.sig-box.m2.sig-hold{border-color:rgba(61,158,255,.28);background:rgba(61,158,255,.05);}
+.sig-box.m2.sig-hold .sig-label{color:#3d9eff;}
+.sig-off{font-size:9px;color:rgba(255,255,255,.3);letter-spacing:.5px;padding:4px 0;}
 .sig-meta{text-align:right;}
 .sig-cf-lbl{font-size:10px;color:rgba(255,255,255,.28);letter-spacing:1px;}
 .sig-cf-val{font-size:12px;color:#fff;letter-spacing:1px;font-weight:700;}
+/* Per-class probability breakdown under the headline signal; the active
+   class row is full-strength, the other two are dimmed */
+.sig-probs{margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:4px;}
+.sp-row{display:flex;align-items:center;gap:7px;}
+.sp-row.dim{opacity:.45;}
+.sp-k{width:34px;flex-shrink:0;font-size:9px;letter-spacing:1px;color:rgba(255,255,255,.55);}
+.sp-bar{flex:1;height:3px;background:rgba(255,255,255,.07);overflow:hidden;}
+.sp-bar span{display:block;height:100%;}
+.sp-v{width:48px;flex-shrink:0;text-align:right;font-size:10px;color:#fff;letter-spacing:.5px;}
 
 /* TRADE PANEL */
 .trade-section{position:relative;overflow:hidden;}

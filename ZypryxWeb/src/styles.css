@@ -975,6 +975,14 @@ body.menu-locked {
         background: var(--white);
     }
 
+.tier-btn-disabled {
+    width: 100%;
+    color: rgba(255,255,255,0.3);
+    background: transparent;
+    border: 1px dashed rgba(255,255,255,0.15);
+    cursor: not-allowed;
+}
+
 
 .cta-band {
     position: relative;
@@ -985,7 +993,7 @@ body.menu-locked {
     border: 1px solid rgba(255,140,0,0.15);
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: space-evenly;
     gap: 32px;
     overflow: hidden;
 }
